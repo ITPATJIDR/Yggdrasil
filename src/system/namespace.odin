@@ -30,3 +30,7 @@ MS_MOVE      :: int(0x00002000)
 MS_REC       :: int(0x00004000)
 MS_PRIVATE   :: int(0x00040000)
 MNT_DETACH   :: int(0x2)
+
+is_root :: proc() -> bool {
+	return posix.geteuid() == 0
+}

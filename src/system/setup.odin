@@ -81,3 +81,37 @@ setup_container :: proc(container: ^types.Container_Config) {
 		os.exit(127)
 	}
 }
+
+exec_in_container :: proc(container: ^types.Container_Config, cmd: []string) {
+	// Join the container's namespace
+	// For now, we'll execute in the same environment as the container
+	// In a full implementation, you'd use setns() to join the container's namespaces
+	
+	// Change to the container's root directory
+	root_path := strings.clone_to_cstring(container.rootfs, context.temp_allocator)
+	if chroot(root_path) != 0 {
+		err := posix.get_errno()
+		fmt.printf("chroot failed: %v\n", err)
+		os.exit(1)
+	}
+	
+	if chdir(strings.clone_to_cstring("/", context.temp_allocator)) != 0 {
+		err := posix.get_errno()
+		fmt.printf("chdir failed: %v\n", err)
+		os.exit(1)
+	}
+	
+	// Prepare command arguments
+	argv: [dynamic]cstring
+	for arg in cmd {
+		_, _ = append(&argv, strings.clone_to_cstring(arg, context.temp_allocator))
+	}
+	_, _ = append(&argv, cast(cstring)nil)
+	
+	// Execute the command
+	if execvp(argv[0], raw_data(argv)) != 0 {
+		err := posix.get_errno()
+		fmt.printf("execvp failed: %v\n", err)
+		os.exit(127)
+	}
+}

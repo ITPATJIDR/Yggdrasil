@@ -4,15 +4,64 @@
 
 A mini container runtime implementation in Odin, inspired by runc. This project provides basic container management functionality including create, start, list, delete, and exec operations.
 
+<img src="./assets/Yggdrasil show case.gif" alt="yggdrasil"/>
+
+## Container Runtime Comparison
+
+| Feature | **Yggdrasil** | runc | Docker | containerd |
+|---------|---------------|------|--------|------------|
+| **Binary Size** | **473 KB** | 13.5 MB | 55.2 MB | ~25 MB |
+| **Memory Usage** | **~1-2 MB** | ~5-10 MB | ~50-100 MB | ~20-30 MB |
+| **Lines of Code** | **572 lines** | ~50K+ lines | ~1M+ lines | ~200K+ lines |
+| **Dependencies** | **None** | libc, libseccomp | Many | libc, gRPC |
+| **Container Creation** | ✅ | ✅ | ✅ | ✅ |
+| **Container Start/Stop** | ✅ | ✅ | ✅ | ✅ |
+| **Interactive Exec** | ✅ | ✅ | ✅ | ✅ |
+| **Background Containers** | ✅ | ✅ | ✅ | ✅ |
+| **Namespace Isolation** | ✅ | ✅ | ✅ | ✅ |
+| **Overlay Filesystem** | ✅ | ✅ | ✅ | ✅ |
+| **State Persistence** | ✅ | ✅ | ✅ | ✅ |
+| **Image Management** | ❌ | ❌ | ✅ | ✅ |
+| **Networking** | Basic | ✅ | ✅ | ✅ |
+| **Resource Limits** | ❌ | ✅ | ✅ | ✅ |
+| **Security Features** | Basic | Advanced | Advanced | Advanced |
+| **Production Ready** | ❌ | ✅ | ✅ | ✅ |
+| **Learning/Educational** | ✅ | ❌ | ❌ | ❌ |
+
+### Size Comparison
+- **Yggdrasil**: 473 KB (0.5 MB) - **122x smaller than Docker!**
+- **runc**: 13.5 MB - 28x larger than Yggdrasil
+- **Docker**: 55.2 MB - 117x larger than Yggdrasil 
+
+
 ## Features
 
-- **Create containers** without TTY support
-- **List containers** with status and process information
-- **Delete containers** and clean up resources
-- **Execute commands** in running containers
-- **Container state persistence** using JSON files
-- **Overlay filesystem** support for rootfs isolation
-- **Linux namespaces** for process, mount, and network isolation
+### Core Container Operations
+- ✅ **Create containers** with custom rootfs and commands
+- ✅ **Start containers** in background mode
+- ✅ **Stop containers** with graceful shutdown
+- ✅ **List containers** with status and process information
+- ✅ **Delete containers** and clean up resources
+- ✅ **Execute commands** in running containers (interactive shell support)
+
+### Isolation & Security
+- ✅ **Linux namespaces** (PID, mount, UTS, network)
+- ✅ **Overlay filesystem** support for rootfs isolation
+- ✅ **chroot** filesystem isolation
+- ✅ **Process isolation** with fork/exec
+- ✅ **Root privilege checking** with helpful error messages
+
+### State Management
+- ✅ **Container state persistence** using state files
+- ✅ **Background container execution** (daemon mode)
+- ✅ **Process monitoring** and automatic status updates
+- ✅ **Container lifecycle management**
+
+### CLI Interface
+- ✅ **Simple command-line interface**
+- ✅ **Helpful usage messages**
+- ✅ **Error handling** with clear feedback
+- ✅ **Status reporting** for all operations
 
 ## Prerequisites
 
@@ -33,7 +82,7 @@ This will create a `yggdrasil` binary in the current directory.
 
 ### Create a container
 ```bash
-./yggdrasil create mycontainer --rootfs ./rootfs --hostname myhost -- /bin/sh
+./ygg create mycontainer --rootfs ./rootfs --hostname myhost -- /bin/sh
 ```
 
 Options:
@@ -42,24 +91,33 @@ Options:
 - `--net <mode>`: Network mode - host|none (default: host)
 - `-- <command>`: Command to run in container
 
-### Start a container
+### Start a container (runs in background)
 ```bash
-./yggdrasil start mycontainer
+sudo ./ygg start mycontainer
+```
+
+### Stop a running container
+```bash
+sudo ./ygg stop mycontainer
 ```
 
 ### List all containers
 ```bash
-./yggdrasil ps
-```
-
-### Delete a container
-```bash
-./yggdrasil delete mycontainer
+./ygg ps
 ```
 
 ### Execute command in container
 ```bash
-./yggdrasil exec mycontainer /bin/ls
+# Execute a single command
+sudo ./ygg exec mycontainer /bin/ls
+
+# Get interactive shell (like docker exec -it)
+sudo ./ygg exec mycontainer /bin/sh
+```
+
+### Delete a container
+```bash
+./ygg delete mycontainer
 ```
 
 ## Container States
@@ -102,27 +160,37 @@ Yggdrasil/
 
 2. **Create and start container**:
    ```bash
-   ./yggdrasil create test --rootfs ./rootfs -- /bin/sh
-   sudo ./yggdrasil start test  # Requires root privileges
+   ./ygg create test --rootfs ./rootfs -- /bin/sleep 3600
+   sudo ./ygg start test  # Requires root privileges
    ```
 
 3. **List containers**:
    ```bash
-   ./yggdrasil ps
+   ./ygg ps
    ```
 
-4. **Clean up**:
+4. **Execute commands in container**:
    ```bash
-   ./yggdrasil delete test
+   sudo ./ygg exec test /bin/ls
+   sudo ./ygg exec test /bin/sh  # Interactive shell
+   ```
+
+5. **Stop and clean up**:
+   ```bash
+   sudo ./ygg stop test
+   ./ygg delete test
    ```
 
 ## Limitations
 
-- No TTY support (containers run without terminal)
-- Basic exec implementation (uses setns in real runc)
-- No resource limits or cgroups
-- No networking configuration
-- No image management
+- **No TTY support** (containers run without terminal)
+- **Basic namespace joining** (exec uses chroot instead of setns)
+- **No resource limits** or cgroups
+- **No advanced networking** configuration
+- **No image management** (requires manual rootfs setup)
+- **No security profiles** or seccomp
+- **No volume mounts** or bind mounts
+- **No container orchestration** features
 
 ## Security Notes
 

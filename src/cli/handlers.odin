@@ -26,6 +26,12 @@ handle_command :: proc(args: []string) {
 			return
 		}
 		container.start_container(args[2])
+	case "stop":
+		if len(args) < 3 {
+			fmt.println("Usage: yggdrasil stop <container_id>")
+			return
+		}
+		container.stop_container(args[2])
 	case "ps":
 		container.list_containers()
 	case "delete":
@@ -53,7 +59,8 @@ print_usage :: proc() {
 	fmt.println("")
 	fmt.println("Commands:")
 	fmt.println("  create <id>     Create a new container")
-	fmt.println("  start <id>      Start a container")
+	fmt.println("  start <id>      Start a container (runs in background)")
+	fmt.println("  stop <id>       Stop a running container")
 	fmt.println("  ps              List all containers")
 	fmt.println("  delete <id>     Delete a container")
 	fmt.println("  exec <id> <cmd> Execute command in container")
